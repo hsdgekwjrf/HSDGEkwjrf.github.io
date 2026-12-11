@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多方式下载 · via-release-cn.apk</title>
+<style>
+:root{--line:#e5e6eb;--card:#fff;--bg:#f5f6f8;--blue:#3370ff;--txt:#1f2329;--sub:#646a73}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,'PingFang SC',sans-serif;color:var(--txt);background:var(--bg);line-height:1.6;padding:24px 14px 60px;max-width:920px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--sub);font-size:12.5px;margin-bottom:20px;word-break:break-all}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;flex-direction:column;min-height:150px}
+.card .no{font-size:12px;color:var(--blue);font-weight:700;letter-spacing:.5px}
+.card h3{font-size:15px;margin:5px 0 6px}
+.card .desc{font-size:12px;color:var(--sub);flex:1}
+.card .code{font-family:Consolas,monospace;font-size:10.5px;color:#888;background:#fafbfc;border-radius:6px;padding:6px 8px;margin:8px 0;word-break:break-all;max-height:54px;overflow:hidden}
+.btn{display:inline-block;border:0;background:var(--blue);color:#fff;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none;margin-top:8px}
+.btn:hover{background:#2559e0}
+.btn.dl{background:#18a058}.btn.dl:hover{background:#128247}
+.note{background:#fff8e6;border:1px solid #ffe08a;border-left:4px solid #faad14;border-radius:8px;padding:11px;font-size:12.5px;margin:18px 0}
+.foot{color:#909399;font-size:11px;margin-top:28px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+
+<h1>多方式下载</h1>
+<div class="sub">目标文件：<code>https://res.viayoo.com/v1/via-release-cn.apk</code> · 每个按钮都写着 <b>Download</b>，分别用不同技术实现同一文件的下载。</div>
+
+<div class="grid">
+
+  <div class="card">
+    <div class="no">METHOD 01</div>
+    <h3>直接使用 &lt;a download&gt;</h3>
+    <div class="desc">最原生的方式。浏览器对同源资源会用 download 属性指定文件名；跨域时该属性会被忽略，但仍按 APK 的 MIME 触发下载。</div>
+    <div class="code">&lt;a href="…apk" download="via.apk"&gt;</div>
+    <a class="btn" href="https://res.viayoo.com/v1/via-release-cn.apk" download="via-release-cn.apk">Download</a>
+  </div>
+
+  <div class="card">
+    <div class="no">METHOD 02</div>
+    <h3>window.location.href</h3>
+    <div class="desc">用 JS 把当前页导航到文件地址。若服务端返回的是可下载 MIME，浏览器会直接触发下载而非打开。</div>
+    <div class="code">location.href = URL</div>
+    <button class="btn" onclick="location.href=URL">Download</button>
+  </div>
+
+  <div class="card">
+    <div class="no">METHOD 03</div>
+    <h3>window.open（新标签）</h3>
+    <div class="desc">在新浏览上下文打开下载链接，保留当前页面。部分浏览器/App WebView 会拦截带下载的弹窗。</div>
+    <div class="code">window.open(URL, '_blank')</div>
+    <button class="btn" onclick="window.open(URL,'_blank')">Download</button>
+  </div>
+
+  <div class="card">
+    <div class="no">METHOD 04</div>
+    <h3>动态创建 &lt;a&gt; + click()</h3>
+    <div class="desc">用脚本在内存里造一个链接并模拟点击，可完全控制 href 与 download，不污染 DOM。</div>
+    <div class="code">a=document.createElement('a'); a.click()</div>
+    <button class="btn" onclick="dynamicAnchor()">Download</button>
+  </div>
+
+  <div class="card">
+    <div class="no">METHOD 05</div>
+    <h3>&lt;form&gt; GET 提交</h3>
+    <div class="desc">通过表单提交到文件地址，target=_blank 在新上下文打开。等价于一次带查询参数的 GET。</div>
+    <div class="code">&lt;form action="…apk" method="get" target="_blank"&gt;</div>
+    <form action="https://res.viayoo.com/v1/via-release-cn.apk" method="get" target="_blank" style="margin:0">
+      <button class="btn" type="submit">Download</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="no">METHOD 06</div>
+    <h3>隐藏 iframe</h3>
+    <div class="desc">把文件地址塞进不可见 iframe，由浏览器在后台完成下载，页面无跳转、无感知。</div>
+    <div class="code">iframe.src = URL</div>
+    <button class="btn" onclick="iframeDl()">Download</button>
+  </div>
+
+  <div class="card">
+    <div class="no">METHOD 07</div>
+    <h3>fetch + Blob + ObjectURL</h3>
+    <div class="desc">先把文件抓成 Blob 再生成临时 URL 下载。需要源站开启 CORS，否则会失败——这里做try/catch并给出提示。</div>
+    <div class="code">const b=await (await fetch(URL)).blob(); ...</div>
+    <button class="btn" id="fetchBtn">Download</button>
+  </div>
+
+  <div class="card">
+    <div class="no">METHOD 08</div>
+    <h3>XMLHttpRequest + Blob</h3>
+    <div class="desc">老式 XHR 以 blob 方式取回再下载，同样受 CORS 限制。与 fetch 版并列作为对照。</div>
+    <div class="code">xhr.responseType='blob'; xhr.open('GET',URL)</div>
+    <button class="btn" id="xhrBtn">Download</button>
+  </div>
+
+</div>
+
+<div class="note">
+<b>说明：</b>方式 07 / 08 依赖源站 <code>Access-Control-Allow-Origin</code>，跨域未开放时浏览器会拦截，属正常现象；方式 01–06 不依赖 CORS，由浏览器按 APK 的响应头（<code>Content-Disposition</code> 或 <code>application/vnd.android.package-archive</code>）决定是否下载。真实能否落盘还取决于浏览器/系统的下载策略。
+</div>
+
+<div class="foot">本页面仅演示同一资源的多种下载触发方式，供技术测试使用。</div>
+
+<iframe id="hiddenFrame" style="display:none"></iframe>
+
+<script>
+const URL='https://res.viayoo.com/v1/via-release-cn.apk';
+
+function dynamicAnchor(){
+  const a=document.createElement('a');
+  a.href=URL;
+  a.download='via-release-cn.apk';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function iframeDl(){
+  document.getElementById('hiddenFrame').src=URL;
+}
+
+document.getElementById('fetchBtn').addEventListener('click',async()=>{
+  const btn=document.getElementById('fetchBtn');
+  btn.textContent='Loading…';
+  try{
+    const res=await fetch(URL);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const blob=await res.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='via-release-cn.apk';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){
+    alert('fetch 下载失败：'+e.message+'\n（多半是源站未开启 CORS）');
+  }finally{
+    btn.textContent='Download';
+  }
+});
+
+document.getElementById('xhrBtn').addEventListener('click',()=>{
+  const btn=document.getElementById('xhrBtn');
+  btn.textContent='Loading…';
+  const xhr=new XMLHttpRequest();
+  xhr.open('GET',URL,true);
+  xhr.responseType='blob';
+  xhr.onload=function(){
+    btn.textContent='Download';
+    if(xhr.status===200){
+      const url=window.URL.createObjectURL(xhr.response);
+      const a=document.createElement('a');
+      a.href=url; a.download='via-release-cn.apk';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>window.URL.revokeObjectURL(url),60000);
+    }else{
+      alert('XHR 下载失败：HTTP '+xhr.status);
+    }
+  };
+  xhr.onerror=function(){
+    btn.textContent='Download';
+    alert('XHR 下载失败：网络/CORS 错误');
+  };
+  xhr.send();
+});
+</script>
+
+</body>
+</html>
