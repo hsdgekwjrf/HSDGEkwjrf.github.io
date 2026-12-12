@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桥接下载探针 · 小猿AI</title>
+<style>
+:root{--line:#e5e6eb;--card:#fff;--bg:#f5f6f8;--blue:#3370ff;--txt:#1f2329;--sub:#646a73;--ok:#18a058;--bad:#d03050;--warn:#faad14}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,'PingFang SC',sans-serif;color:var(--txt);background:var(--bg);line-height:1.6;padding:18px 14px 60px;max-width:900px;margin:0 auto}
+h1{font-size:20px;margin:0 0 3px}
+.sub{color:var(--sub);font-size:12px;margin-bottom:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px}
+h2{font-size:15px;margin:22px 0 9px;padding-left:9px;border-left:4px solid var(--blue)}
+.btn{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:8px 13px;font-size:12.5px;cursor:pointer;margin:2px 4px 2px 0}
+.btn.g{background:#f0f1f3;color:var(--txt)}.btn.ok{background:var(--ok)}
+input,textarea{font-family:Consolas,monospace;font-size:11.5px;border:1px solid var(--line);border-radius:8px;padding:8px}
+input{width:100%;margin:6px 0}
+#log{font-family:Consolas,monospace;font-size:11.5px;background:#1f2329;color:#e8e8e8;border-radius:8px;padding:12px;min-height:200px;max-height:420px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;border-radius:10px;padding:1px 7px;font-size:10.5px;margin-right:5px;background:#eef2ff;color:#3a4a8a}
+.item{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}
+.item .t{font-size:13px;font-weight:600;margin-bottom:3px}
+.item .d{font-size:11.5px;color:var(--sub);margin-bottom:6px}
+.note{background:#fff8e6;border:1px solid #ffe08a;border-left:4px solid var(--warn);border-radius:8px;padding:10px;font-size:12px;margin:12px 0}
+.foot{color:#909399;font-size:11px;margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+
+<h1>桥接下载探针</h1>
+<div class="sub">基于计算器 bundle 还原的真实方法名与编码 · 目标可自定义 · 全程记录返回码</div>
+
+<div class="note">
+用法：把本页用 <code>openWebView</code> 或 form payload 在有桥接的 WebView 里打开，然后逐个点按钮。若在普通浏览器打开，探测会显示所有通道缺失，属正常。
+</div>
+
+<div class="panel">
+<div class="row"><b style="font-size:13px">目标 URL：</b></div>
+<input id="target" value="https://res.viayoo.com/v1/via-release-cn.apk">
+<div class="row">
+  <button class="btn g" id="bProbe">① 探测通道对象</button>
+  <button class="btn g" id="bClear">清空日志</button>
+</div>
+</div>
+
+<div id="log">等待操作…</div>
+
+<h2>基础：验证通道是否可用</h2>
+<div class="item">
+  <div class="t"><span class="tag">无副作用</span>getWebViewInfo</div>
+  <div class="d">先调它确认编码格式正确；返回版本号或 webviewInfo 即说明通道打通。</div>
+  <button class="btn" data-act="getWebViewInfo">调用</button>
+</div>
+
+<h2>下载相关：原生能力</h2>
+<div class="item">
+  <div class="t"><span class="tag">重点</span>previewImage · needDownload</div>
+  <div class="d">原生图片预览+下载。needDownload 设 true，参数为目标 URL。</div>
+  <button class="btn ok" data-act="previewImage">调用</button>
+</div>
+
+<div class="item">
+  <div class="t"><span class="tag">重点</span>saveImageToAlbum</div>
+  <div class="d">原生"下载并保存到相册"，错误码 2700-2703 可定位失败阶段。</div>
+  <button class="btn ok" data-act="saveImageToAlbum">调用</button>
+</div>
+
+<div class="item">
+  <div class="t">base64ToLocalPath</div>
+  <div class="d">把 base64 落成 App 本地路径（错误码 2300）。传一个小数据的 base64 试探。</div>
+  <button class="btn" data-act="base64ToLocalPath">调用</button>
+</div>
+
+<div class="item">
+  <div class="t">localPathToBase64</div>
+  <div class="d">把本地文件读成 base64（错误码 2400）。</div>
+  <button class="btn" data-act="localPathToBase64">调用</button>
+</div>
+
+<h2>URL 改写 / 打开</h2>
+<div class="item">
+  <div class="t">requestConfig · LeoSecure</div>
+  <div class="d">runUniqueApi 的 URL 包装能力，返回 wrappedUrl。</div>
+  <button class="btn" data-act="requestConfig">调用</button>
+</div>
+
+<div class="item">
+  <div class="t">openWebView</div>
+  <div class="d">App 内打开目标 URL（不跳系统浏览器）。</div>
+  <button class="btn" data-act="openWebView">调用</button>
+</div>
+
+<div class="item">
+  <div class="t">openSchema · native://openWebView</div>
+  <div class="d">用 schema 让 App 内置 WebView 打开目标。</div>
+  <button class="btn" data-act="openSchema">调用</button>
+</div>
+
+<div class="foot">仅按前端 bundle 还原的方法名与编码构造调用，实际是否放行取决于 App 原生白名单。用于技术机制研究。</div>
+
+<script>
+var LOG=document.getElementById('log');
+function log(s){LOG.textContent+=s+'\n';LOG.scrollTop=LOG.scrollHeight;}
+function clearLog(){LOG.textContent='';}
+document.getElementById('bClear').onclick=clearLog;
+document.getElementById('bProbe').onclick=function(){
+  clearLog();
+  var keys=['CommonWebView','LeoWebView','SolarWebViewV2','CheckMathWebView','CommonWebview','openSchema','VirtualEnvWebView'];
+  keys.forEach(function(k){ log((window[k]?'[✔] ':'[✘] ')+'window.'+k); });
+  var mh=window.webkit&&window.webkit.messageHandlers;
+  log((mh?'[✔] ':'[✘] ')+'webkit.messageHandlers'+(mh?' ('+Object.keys(mh).join(', ')+')':''));
+  log('--- UA: '+navigator.userAgent);
+};
+
+function b64(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
+function target(){ return document.getElementById('target').value.trim(); }
+
+function build(name){
+  switch(name){
+    case 'getWebViewInfo': return {method:'getWebViewInfo', params:{trigger:true}, prefix:'common'};
+    case 'previewImage': return {method:'previewImage', params:{needDownload:true, urls:[target()]}, prefix:''};
+    case 'saveImageToAlbum': return {method:'saveImageToAlbum', params:{url:target()}, prefix:''};
+    case 'base64ToLocalPath': return {method:'base64ToLocalPath', params:{base64:btoa('test').slice(0,16), name:'test.txt'}, prefix:''};
+    case 'localPathToBase64': return {method:'localPathToBase64', params:{path:'/sdcard/test.txt'}, prefix:''};
+    case 'openWebView': return {method:'openWebView', params:{url:target(), title:'Download', hideNavigation:false, immerseStatusBar:false}, prefix:'common'};
+    default: return null;
+  }
+}
+
+function invokeNative(name, params, prefix){
+  var results=[];
+  // 通道1: CommonWebView / SolarWebView 等全局对象
+  var handlerName = prefix ? prefix[0].toUpperCase()+prefix.substring(1)+'WebView' : '';
+  var h = handlerName ? window[handlerName] : null;
+  if(h && typeof h[name]==='function'){
+    try{ h[name](b64({arguments:[params]})); results.push(handlerName+'.'+name+' 已调用'); }
+    catch(e){ results.push(handlerName+'.'+name+' 抛错: '+e.message); }
+  }
+  // 通道2: LeoWebView / SolarWebViewV2 .callNative
+  var cn = window.LeoWebView || window.SolarWebViewV2;
+  if(cn && typeof cn.callNative==='function'){
+    try{
+      var api = prefix ? prefix+'_'+name : name;
+      cn.callNative(b64({params:params, method:api}));
+      results.push((cn===window.LeoWebView?'LeoWebView':'SolarWebViewV2')+'.callNative('+api+') 已调用');
+    }catch(e){ results.push('callNative 抛错: '+e.message); }
+  }
+  // 通道3: webkit.messageHandlers (iOS)
+  var mh=window.webkit&&window.webkit.messageHandlers;
+  if(mh){
+    var api2 = prefix ? prefix+'_'+name : name;
+    if(mh[api2]){ try{ mh[api2].postMessage(b64({arguments:[params]})); results.push('webkit.'+api2+' 已调用'); }catch(e){ results.push('webkit 抛错: '+e.message); } }
+    else results.push('webkit.messageHandlers 无 '+api2);
+  }
+  if(!results.length) results.push('没有任何可用桥接通道（当前可能在普通浏览器）');
+  results.forEach(log);
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('[data-act]'),function(b){
+  b.onclick=function(){
+    var name=b.getAttribute('data-act');
+    log('\n>>> 调用 '+name+' -> '+target());
+    if(name==='openSchema'){
+      if(typeof window.openSchema==='function'){
+        window.openSchema({schemas:['native://openWebView?url='+encodeURIComponent(target())]});
+        log('openSchema 已调用');
+      } else {
+        // 降级为 callNative
+        invokeNative('openSchema',{schemas:['native://openWebView?url='+encodeURIComponent(target())]},'');
+      }
+      return;
+    }
+    if(name==='requestConfig'){
+      var cn=window.LeoWebView||window.SolarWebViewV2;
+      if(cn&&cn.callNative){
+        var p={path:target(),trigger:function(err,res){ log('requestConfig 回调 err='+err+' wrappedUrl='+(res&&res.wrappedUrl)); }};
+        var cb='__reqCfgCb_'+Date.now(); window[cb]=p.trigger; p.trigger=cb;
+        cn.callNative(b64({params:p,method:'LeoSecure_requestConfig'}));
+        log('requestConfig(LeoSecure) 已调用，等待回调');
+      } else log('无 callNative，跳过 requestConfig');
+      return;
+    }
+    var cfg=build(name);
+    if(!cfg){ log('未定义的调用'); return; }
+    invokeNative(name,cfg.params,cfg.prefix);
+  };
+});
+</script>
+</body>
+</html>
